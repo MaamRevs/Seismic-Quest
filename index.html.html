@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seismic Quest: Ride the Waves!</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --p-wave: #3498db;
+            --s-wave: #2ecc71;
+            --surface: #e74c3c;
+            --earth: #f39c12;
+            --mantle: #d35400;
+            --core: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: #1a1a1a;
+            color: white;
+            line-height: 1.6;
+        }
+
+        header {
+            background: var(--primary);
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 4px solid var(--earth);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+
+        .section-card {
+            background: #2c3e50;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 { color: var(--earth); border-bottom: 2px solid #444; padding-bottom: 10px; }
+
+        /* --- Simulation Styles --- */
+        #sim-display {
+            height: 250px;
+            background: #000;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid #444;
+        }
+
+        .particle {
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        button:hover { transform: scale(1.03); filter: brightness(1.1); }
+        .btn-p { background: var(--p-wave); }
+        .btn-s { background: var(--s-wave); }
+        .btn-surf { background: var(--surface); }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        /* --- Interior Explorer Styles --- */
+        .earth-explorer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .layer-card {
+            background: #34495e;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid var(--color);
+            transition: 0.3s;
+        }
+        .layer-card:hover { transform: translateY(-5px); }
+
+        /* --- Quiz Styles --- */
+        #options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .quiz-btn { background: #4b6584; }
+        .quiz-btn:hover { background: #778ca3; }
+
+        /* --- Animations --- */
+        @keyframes compress { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(30px); } }
+        @keyframes shear { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-50px); } }
+        @keyframes roll { 
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(10px, -10px); }
+            50% { transform: translate(0, 0); }
+            75% { transform: translate(-10px, 10px); }
+            100% { transform: translate(0, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌍 SEISMIC QUEST: RIDE THE WAVES</h1>
+    <p>Grade 10 Earth Science Interactive Lab</p>
+</header>
+
+<div class="container">
+
+    <div class="section-card">
+        <h2><i class="fas fa-wave-square"></i> Wave Simulator</h2>
+        <div id="sim-display">
+            <div id="instruction-text">Select a wave type to visualize particle motion...</div>
+        </div>
+        <div class="controls">
+            <button class="btn-p" onclick="startSim('p')">⚡ P-WAVE</button>
+            <button class="btn-s" onclick="startSim('s')">🌊 S-WAVE</button>
+            <button class="btn-surf" onclick="startSim('surf')">💥 SURFACE WAVE</button>
+        </div>
+        <div id="wave-info" class="info-panel">
+            <p id="wave-desc">Click a wave to see its properties.</p>
+            <div class="stat-grid">
+                <div><strong>Speed</strong><br><span id="stat-speed">-</span></div>
+                <div><strong>Medium</strong><br><span id="stat-medium">-</span></div>
+                <div><strong>Impact</strong><br><span id="stat-damage">-</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <h2><i class="fas fa-globe-americas"></i> Inside the Earth</h2>
+        <p>Seismic waves change speed and direction depending on the material they pass through. This is how we "see" the layers below:</p>
+        <div class="earth-explorer">
+            <div class="layer-card" style="--color: var(--earth);">
+                <h4>Crust 🏔️</h4>
+                <p>Solid, thin, and brittle. Waves move slowest here.</p>
+            </div>
+            <div class="layer-card" style="--color: var(--mantle);">
+                <h4>Mantle 🔥</h4>
+                <p>Semi-solid rock. Waves speed up as density increases.</p>
+            </div>
+            <div class="layer-card" style="--color: var(--core);">
+                <h4>Outer Core 💧</h4>
+                <p><strong>Liquid Iron.</strong> S-waves are blocked! P-waves slow down.</p>
+            </div>
+            <div class="layer-card" style="--color: #ecf0f1;">
+                <h4>Inner Core 💎</h4>
+                <p>Solid Iron. Extreme pressure keeps it from melting.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card" id="quiz-area">
+        <h2><i class="fas fa-tasks"></i> Mission Assessment</h2>
+        <div id="quiz-container">
+            <p id="question-text" style="font-size: 1.1rem; font-weight: bold;">Loading mission data...</p>
+            <div id="options-grid"></div>
+            <div id="quiz-feedback" style="margin-top: 15px; text-align: center; height: 20px;"></div>
+        </div>
+        <div id="final-results" style="display:none; text-align: center;">
+            <h3 id="score-display" style="font-size: 2.5rem; margin: 10px 0;"></h3>
+            <p id="rank-display" style="font-size: 1.2rem; margin-bottom: 20px;"></p>
+            <button onclick="resetQuiz()" style="background: #7f8c8d;">Try Again</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    /* SIMULATION LOGIC */
+    const display = document.getElementById('sim-display');
+    const waveDesc = document.getElementById('wave-desc');
+    const sSpeed = document.getElementById('stat-speed');
+    const sMed = document.getElementById('stat-medium');
+    const sDam = document.getElementById('stat-damage');
+
+    function createParticles() {
+        display.innerHTML = '';
+        const count = 35;
+        for(let i=0; i<count; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = (i * (window.innerWidth / 40)) + 'px';
+            p.style.top = '50%';
+            display.appendChild(p);
+        }
+    }
+
+    function startSim(type) {
+        createParticles();
+        const particles = document.querySelectorAll('.particle');
+        
+        if(type === 'p') {
+            waveDesc.innerHTML = "<strong>P-Waves:</strong> Longitudinal waves that compress and expand. The first to arrive.";
+            sSpeed.innerHTML = "FASTEST"; sMed.innerHTML = "S, L, G"; sDam.innerHTML = "LOW";
+            particles.forEach((p, i) => {
+                p.style.animation = `compress 0.6s infinite ease-in-out`;
+                p.style.animationDelay = (i * 0.05) + 's';
+                p.style.backgroundColor = '#3498db';
+            });
+        } else if(type === 's') {
+            waveDesc.innerHTML = "<strong>S-Waves:</strong> Transverse waves. They cannot travel through liquid (Outer Core).";
+            sSpeed.innerHTML = "MEDIUM"; sMed.innerHTML = "SOLIDS ONLY"; sDam.innerHTML = "MODERATE";
+            particles.forEach((p, i) => {
+                p.style.animation = `shear 1.2s infinite ease-in-out`;
+                p.style.animationDelay = (i * 0.1) + 's';
+                p.style.backgroundColor = '#2ecc71';
+            });
+        } else if(type === 'surf') {
+            waveDesc.innerHTML = "<strong>Surface Waves:</strong> Rolling motion on the crust. Causes structural collapse.";
+            sSpeed.innerHTML = "SLOWEST"; sMed.innerHTML = "SURFACE"; sDam.innerHTML = "DESTRUCTIVE";
+            particles.forEach((p, i) => {
+                p.style.animation = `roll 1.5s infinite linear`;
+                p.style.animationDelay = (i * 0.1) + 's';
+                p.style.backgroundColor = '#e74c3c';
+            });
+        }
+    }
+
+    /* QUIZ LOGIC */
+    const questions = [
+        { q: "Which wave travels the fastest and arrives at a station first?", a: ["P-Wave", "S-Wave", "Surface", "Light"], correct: 0 },
+        { q: "The Outer Core is liquid. Which wave is blocked by it?", a: ["P-Wave", "S-Wave", "Sound Wave", "Surface"], correct: 1 },
+        { q: "Which layer of the Earth is the thinnest?", a: ["Mantle", "Outer Core", "Crust", "Inner Core"], correct: 2 },
+        { q: "P-Waves move particles in which way?", a: ["Side-to-side", "Rolling", "Back-and-forth (Compress)", "Static"], correct: 2 },
+        { q: "What happens to P-waves when they enter the liquid outer core?", a: ["They stop", "They speed up", "They slow down/bend", "They disappear"], correct: 2 },
+        { q: "S-waves can only travel through which medium?", a: ["Gas", "Liquid", "Solid", "Vacuum"], correct: 2 },
+        { q: "Which wave causes the most damage during an earthquake?", a: ["P-Wave", "S-Wave", "Surface Wave", "Primary"], correct: 2 },
+        { q: "The Inner Core remains solid despite high heat because of:", a: ["Cold water", "Extreme Pressure", "Magnetic fields", "It is not hot"], correct: 1 },
+        { q: "A 'Shadow Zone' exists because waves ___ as they hit different layers.", a: ["Refract (Bend)", "Explode", "Change color", "Freeze"], correct: 0 },
+        { q: "Which layer is a flowing, semi-solid rock?", a: ["Crust", "Mantle", "Inner Core", "Atmosphere"], correct: 1 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('question-text').innerText = `Question ${currentQ + 1}: ${q.q}`;
+        const grid = document.getElementById('options-grid');
+        grid.innerHTML = '';
+        q.a.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.innerText = opt;
+            b.className = 'quiz-btn';
+            b.onclick = () => checkAns(i);
+            grid.appendChild(b);
+        });
+    }
+
+    function checkAns(idx) {
+        const fb = document.getElementById('quiz-feedback');
+        if(idx === questions[currentQ].correct) {
+            score++;
+            fb.innerHTML = "✅ Correct!"; fb.style.color = "#2ecc71";
+        } else {
+            fb.innerHTML = "❌ Correct: " + questions[currentQ].a[questions[currentQ].correct];
+            fb.style.color = "#e74c3c";
+        }
+        
+        currentQ++;
+        setTimeout(() => {
+            fb.innerHTML = "";
+            if(currentQ < questions.length) loadQuestion();
+            else finishQuiz();
+        }, 1200);
+    }
+
+    function finishQuiz() {
+        document.getElementById('quiz-container').style.display = 'none';
+        const final = document.getElementById('final-results');
+        final.style.display = 'block';
+        document.getElementById('score-display').innerText = `${score} / 10`;
+        let rank = score > 8 ? "🏆 Master Seismologist" : (score > 5 ? "🥇 Earth Expert" : "🥉 Junior Explorer");
+        document.getElementById('rank-display').innerText = rank;
+    }
+
+    function resetQuiz() {
+        currentQ = 0; score = 0;
+        document.getElementById('quiz-container').style.display = 'block';
+        document.getElementById('final-results').style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
